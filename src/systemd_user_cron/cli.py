@@ -61,7 +61,7 @@ def _configure_logging() -> None:
     package_logger = logging.getLogger("systemd_user_cron")
     if package_logger.level == logging.NOTSET:
         package_logger.setLevel(logging.INFO)
-    if not package_logger.handlers:
+    if all(isinstance(existing, logging.NullHandler) for existing in package_logger.handlers):
         handler = RichHandler(
             console=ERR_CONSOLE,
             show_time=False,

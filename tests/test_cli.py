@@ -142,7 +142,7 @@ def test_cli_logs_info_when_using_default_config_path(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Running a command without `-c` or `$UCRON_CONFIG` emits an INFO message about the default config path."""
+    """Running a command without `-c` or `$UCRON_CONFIG` emits an INFO message to stderr about the default path."""
     default_cfg = tmp_path / "task_configs" / "default.yml"
     default_cfg.parent.mkdir(parents=True)
     default_cfg.write_text(
@@ -158,17 +158,29 @@ scheduled_tasks:
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("UCRON_CONFIG", raising=False)
 
-    with caplog.at_level(logging.INFO, logger="systemd_user_cron.config"):
+    package_logger = logging.getLogger("systemd_user_cron")
+    original_level = package_logger.level
+    original_handlers = list(package_logger.handlers)
+    package_logger.setLevel(logging.NOTSET)
+    package_logger.handlers.clear()
+    try:
+        caplog.clear()
         default_res = RUNNER.invoke(APP, ["validate"])
-    assert default_res.exit_code == 0
-    assert "INFO" in default_res.output
-    assert "default config path" in default_res.output
-    assert len(caplog.records) == 1
-    assert str(default_cfg) in caplog.records[0].getMessage()
+        assert default_res.exit_code == 0
+        assert "INFO" in default_res.stderr
+        assert "default config path" in default_res.stderr
+        assert "default config path" not in default_res.stdout
+        config_records = [r for r in caplog.records if r.name == "systemd_user_cron.config"]
+        assert len(config_records) == 1
+        assert config_records[0].levelno == logging.INFO
+        assert str(default_cfg) in config_records[0].getMessage()
 
-    caplog.clear()
-    with caplog.at_level(logging.INFO, logger="systemd_user_cron.config"):
+        caplog.clear()
         explicit_res = RUNNER.invoke(APP, ["validate", "-c", str(default_cfg)])
-    assert explicit_res.exit_code == 0
-    assert caplog.records == []
-    assert "default config path" not in explicit_res.output
+        assert explicit_res.exit_code == 0
+        assert [r for r in caplog.records if r.name == "systemd_user_cron.config"] == []
+        assert "default config path" not in explicit_res.stderr
+        assert "default config path" not in explicit_res.stdout
+    finally:
+        package_logger.setLevel(original_level)
+        package_logger.handlers[:] = original_handlers
