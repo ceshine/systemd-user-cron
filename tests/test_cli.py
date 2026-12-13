@@ -1,5 +1,6 @@
 """CLI tests for all `ucron` Typer subcommands."""
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -134,3 +135,40 @@ def test_cli_handles_filesystem_oserror_and_logs_ctrl_c(
     monkeypatch.setattr(fake_systemd, "stream_logs", _raise_interrupt)
     logs_res = RUNNER.invoke(APP, ["logs", "daily-report", "-c", str(sample_config_file), "-f"])
     assert logs_res.exit_code == 0
+
+
+def test_cli_logs_info_when_using_default_config_path(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Running a command without `-c` or `$UCRON_CONFIG` emits an INFO message about the default config path."""
+    default_cfg = tmp_path / "task_configs" / "default.yml"
+    default_cfg.parent.mkdir(parents=True)
+    default_cfg.write_text(
+        """\
+task_prefix: "test-"
+scheduled_tasks:
+  - name: hello
+    command: /usr/bin/true
+    schedule: daily
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("UCRON_CONFIG", raising=False)
+
+    with caplog.at_level(logging.INFO, logger="systemd_user_cron.config"):
+        default_res = RUNNER.invoke(APP, ["validate"])
+    assert default_res.exit_code == 0
+    assert "INFO" in default_res.output
+    assert "default config path" in default_res.output
+    assert len(caplog.records) == 1
+    assert str(default_cfg) in caplog.records[0].getMessage()
+
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="systemd_user_cron.config"):
+        explicit_res = RUNNER.invoke(APP, ["validate", "-c", str(default_cfg)])
+    assert explicit_res.exit_code == 0
+    assert caplog.records == []
+    assert "default config path" not in explicit_res.output

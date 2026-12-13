@@ -7,6 +7,7 @@ from typing import Annotated
 import typer
 from rich.markup import escape
 from rich.console import Console
+from rich.logging import RichHandler
 
 from systemd_user_cron.config import ConfigError, load_config, resolve_config_paths
 from systemd_user_cron.models import CronConfig, TaskConfig
@@ -53,6 +54,28 @@ UnitDirOption = Annotated[
         help="Override target systemd user unit directory (default: ~/.config/systemd/user).",
     ),
 ]
+
+
+def _configure_logging() -> None:
+    """Configure package logging to emit INFO and higher messages to stderr."""
+    package_logger = logging.getLogger("systemd_user_cron")
+    if package_logger.level == logging.NOTSET:
+        package_logger.setLevel(logging.INFO)
+    if not package_logger.handlers:
+        handler = RichHandler(
+            console=ERR_CONSOLE,
+            show_time=False,
+            show_path=False,
+            markup=False,
+        )
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        package_logger.addHandler(handler)
+
+
+@APP.callback()
+def main() -> None:
+    """Configure CLI logging before executing a subcommand."""
+    _configure_logging()
 
 
 def get_systemd_client() -> SystemdClient:

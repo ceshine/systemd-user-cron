@@ -1,6 +1,7 @@
 """YAML configuration discovery, layering, and loading."""
 
 import os
+import logging
 from pathlib import Path
 from typing import Any
 from collections.abc import Mapping, Sequence
@@ -10,6 +11,7 @@ from pydantic import ValidationError
 
 from systemd_user_cron.models import CronConfig
 
+LOGGER = logging.getLogger(__name__)
 CONFIG_ENV_VAR = "UCRON_CONFIG"
 DEFAULT_CONFIG_PATH = Path("task_configs") / "default.yml"
 
@@ -52,7 +54,9 @@ def resolve_config_paths(
             return env_paths
 
     base_dir = Path.cwd() if cwd is None else cwd
-    return [base_dir / DEFAULT_CONFIG_PATH]
+    default_path = base_dir / DEFAULT_CONFIG_PATH
+    LOGGER.info("No config path provided; using default config path: %s", default_path)
+    return [default_path]
 
 
 def load_config(
