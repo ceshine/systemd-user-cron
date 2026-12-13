@@ -2,6 +2,8 @@
 
 Declarative YAML-driven CLI for managing user-level `systemd` `.service` and `.timer` units in `~/.config/systemd/user/`.
 
+This is a Python version of [ceshine/ansible-systemd-user-cron](https://github.com/ceshine/ansible-systemd-user-cron).
+
 ## Quick Start
 
 1. Copy the example configuration to `task_configs/default.yml` (ignored by git):
