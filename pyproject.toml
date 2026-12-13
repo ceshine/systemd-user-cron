@@ -1,14 +1,28 @@
+[build-system]
+requires = ["uv_build>=0.11.0,<0.12.0"]
+build-backend = "uv_build"
+
 [project]
 name = "systemd-user-cron"
 version = "0.1.0"
-description = "Add your description here"
+description = "Declarative YAML-driven CLI for managing user-level systemd services and timers."
+readme = "README.md"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+ucron = "systemd_user_cron.cli:APP"
 
 [tool.ty.environment]
 python-version = "3.14"
 python = ".venv"
-root = ["."]
+root = ["src", "."]
 
 [tool.ty.analysis]
 return-type-inference = "always"
@@ -32,3 +46,11 @@ extend-select = ["ARG"]
 [tool.ruff.lint.per-file-ignores]
 # Pytest fixtures and monkeypatch lambdas legitimately leave parameters unused.
 "tests/**" = ["ARG001", "ARG002", "ARG005"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+    "types-pyyaml>=6.0.12.20261206",
+]

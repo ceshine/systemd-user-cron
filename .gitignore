@@ -11,3 +11,7 @@ wheels/
 
 # IDE configurations
 .zed
+
+# Local user task configurations
+task_configs/*.yml
+task_configs/*.yaml

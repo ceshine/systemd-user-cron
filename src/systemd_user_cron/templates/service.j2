@@ -1,0 +1,27 @@
+[Unit]
+Description={{ task.name }}
+Wants=network-online.target
+After=network-online.target
+{% if task.requires_graphical_session %}
+Wants=graphical-session.target
+After=graphical-session.target
+{% endif %}
+
+[Service]
+Type=oneshot
+{% if task.working_directory is not none %}
+WorkingDirectory={{ task.working_directory }}
+{% endif %}
+{% if task.environment %}
+{% for key, value in task.environment | dictsort %}
+Environment={{ (key ~ '=' ~ value) | to_json }}
+{% endfor %}
+{% endif %}
+{% if task.use_shell %}
+ExecStart=/bin/bash -lc {{ task.command | shell_quote }}
+{% else %}
+ExecStart={{ task.command }}
+{% endif %}
+
+[Install]
+WantedBy=default.target

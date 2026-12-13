@@ -1,0 +1,21 @@
+[Unit]
+Description={{ task.name }} timer
+
+[Timer]
+{% if task.effective_on_calendar is not none %}
+OnCalendar={{ task.effective_on_calendar }}
+{% endif %}
+{% if task.timer is not none and task.timer.on_boot_sec is not none %}
+OnBootSec={{ task.timer.on_boot_sec }}
+{% endif %}
+{% if task.timer is not none and task.timer.on_unit_active_sec is not none %}
+OnUnitActiveSec={{ task.timer.on_unit_active_sec }}
+{% endif %}
+{% if task.timer is not none and task.timer.on_unit_inactive_sec is not none %}
+OnUnitInactiveSec={{ task.timer.on_unit_inactive_sec }}
+{% endif %}
+RandomizedDelaySec={{ task.effective_randomized_delay_sec }}
+Persistent={{ 'yes' if task.effective_persistent else 'no' }}
+
+[Install]
+WantedBy=timers.target
